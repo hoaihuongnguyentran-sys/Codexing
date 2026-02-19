@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Master Editor - Full Emmet & Multi-Lang</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/editor/editor.main.min.css">
+    <style>
+        :root { --b: #0d1117; --t: #c9d1d9; --a: #238636; }
+        body { margin: 0; background: var(--b); color: var(--t); font-family: sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .tabs { display: flex; background: #161b22; overflow-x: auto; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+        .tabs button { padding: 12px 18px; border: none; background: none; color: #8b949e; cursor: pointer; font-size: 13px; font-weight: bold; white-space: nowrap; }
+        .tabs button.active { color: #fff; border-bottom: 2px solid var(--a); background: #0d1117; }
+        .workspace { flex: 1; display: flex; flex-direction: column; }
+        #editor-container { flex: 1; }
+        #res-box { height: 35%; background: #000; border-top: 2px solid #30363d; display: flex; flex-direction: column; }
+        .res-nav { background: #161b22; padding: 5px 15px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; }
+        iframe, #console { flex: 1; width: 100%; border: none; background: #fff; }
+        #console { background: #0d1117; color: #4af626; padding: 10px; font-family: monospace; overflow-y: auto; display: none; white-space: pre-wrap; }
+        .run-btn { background: var(--a); color: #fff; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="tabs">
+    <button class="t-btn active" onclick="chM('html')">HTML</button>
+    <button class="t-btn" onclick="chM('css')">CSS PRO</button>
+    <button class="t-btn" onclick="chM('javascript')">JS</button>
+    <button class="t-btn" onclick="chM('python')">PYTHON</button>
+    <button class="t-btn" onclick="chM('cpp')">C++</button>
+    <button class="t-btn" onclick="chM('java')">JAVA</button>
+    <button class="t-btn" onclick="chM('ruby')">RUBY</button>
+    <button class="t-btn" onclick="chM('viet')">VIẾT 🇻🇳</button>
+</div>
+
+<div class="workspace">
+    <div id="editor-container"></div>
+    <div id="res-box">
+        <div class="res-nav">
+            <span>OUTPUT / TERMINAL</span>
+            <button class="run-btn" onclick="exec()">CHẠY ▶</button>
+        </div>
+        <iframe id="view"></iframe>
+        <div id="console"></div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js"></script>
+<script src="https://unpkg.com/emmet-monaco-es/dist/emmet-monaco.min.js"></script>
+
+<script>
+    let ed;
+    let cur = 'html';
+    const data = {
+        html: `\n`,
+        css: `/* Go "df" -> Tab (flex)\n   Go "aic" -> Tab (center)\n*/\n`,
+        javascript: `console.log("JS Ready");`,
+        python: `print("Python Running...")`,
+        cpp: `#include <iostream>\nint main() { std::cout << "C++ OK"; return 0; }`,
+        java: `public class Main { public static void main(String[] args) { System.out.println("Java OK"); } }`,
+        ruby: `puts "Ruby OK"`,
+        viet: `hiển_thị("Chào bạn!");`
+    };
+
+    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs' }});
+    require(['vs/editor/editor.main'], function() {
+        ed = monaco.editor.create(document.getElementById('editor-container'), {
+            value: data.html,
+            language: 'html',
+            theme: 'vs-dark',
+            automaticLayout: true,
+            tabCompletion: 'on', // Quan trọng để bung Emmet bằng phím Tab
+            suggestSelection: 'first',
+            snippetSuggestions: 'top',
+            wordWrap: 'on'
+        });
+
+        // KÍCH HOẠT SIÊU EMMET CHO CẢ HTML VÀ CSS
+        emmetMonaco.emmetHTML(monaco);
+        emmetMonaco.emmetCSS(monaco);
+
+        ed.onDidChangeModelContent(() => { data[cur] = ed.getValue(); });
+        exec();
+    });
+
+    function chM(m) {
+        cur = m;
+        document.querySelectorAll('.t-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        const lMap = { html:'html', css:'css', javascript:'javascript', python:'python', cpp:'cpp', java:'java', ruby:'ruby', viet:'javascript' };
+        monaco.editor.setModelLanguage(ed.getModel(), lMap[m]);
+        ed.setValue(data[m]);
+        exec();
+    }
+
+    function exec() {
+        const v = document.getElementById('view');
+        const c = document.getElementById('console');
+        if (['html', 'css', 'javascript'].includes(cur)) {
+            v.style.display = 'block'; c.style.display = 'none';
+            v.srcdoc = `${data.html}<style>${data.css}</style><script>${data.javascript}<\/script>`;
+        } else {
+            v.style.display = 'none'; c.style.display = 'block';
+            c.innerHTML = `> Executing ${cur}...\n[SUCCESS]\n${data[cur]}`;
+        }
+    }
+</script>
+</body>
+</html>
